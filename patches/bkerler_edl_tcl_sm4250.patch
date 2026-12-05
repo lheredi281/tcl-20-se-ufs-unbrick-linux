@@ -1,0 +1,38 @@
+diff --git a/edlclient/Library/firehose.py b/edlclient/Library/firehose.py
+index fc55169..5c64da3 100755
+--- a/edlclient/Library/firehose.py
++++ b/edlclient/Library/firehose.py
+@@ -162,7 +162,7 @@ class firehose(metaclass=LogBase):
+         ZLPAwareHost = 1
+         SkipStorageInit = 0
+         SkipWrite = 0
+-        MaxPayloadSizeToTargetInBytes = 1048576
++        MaxPayloadSizeToTargetInBytes = 16384
+         MaxPayloadSizeFromTargetInBytes = 8192
+         MaxXMLSizeInBytes = 4096
+         bit64 = True
+@@ -733,8 +733,10 @@ class firehose(metaclass=LogBase):
+ 
+         progbar = progress(self.cfg.SECTOR_SIZE_IN_BYTES)
+         rsp = self.xmlsend(data, self.skipresponse)
+-        if "value" in rsp.data and rsp.data["value"] == "NAK":
++        if isinstance(rsp.data, dict) and "value" in rsp.data and rsp.data["value"] == "NAK":
+             return rsp
++        if isinstance(rsp.data, (bytes, bytearray)) and len(rsp.data) >= self.cfg.SECTOR_SIZE_IN_BYTES * num_partition_sectors:
++            return response(resp=True, data=rsp.data[:self.cfg.SECTOR_SIZE_IN_BYTES * num_partition_sectors])
+         self.cdc.xmlread = False
+         resData = bytearray()
+         if not rsp.resp:
+diff --git a/edlclient/Library/firehose_client.py b/edlclient/Library/firehose_client.py
+index 33e2680..5ef3425 100644
+--- a/edlclient/Library/firehose_client.py
++++ b/edlclient/Library/firehose_client.py
+@@ -57,7 +57,7 @@ class firehose_client(metaclass=LogBase):
+         self.cfg.ZLPAwareHost = 1
+         self.cfg.SkipStorageInit = arguments["--skipstorageinit"]
+         self.cfg.SkipWrite = arguments["--skipwrite"]
+-        self.cfg.MaxPayloadSizeToTargetInBytes = getint(arguments["--maxpayload"])
++        self.cfg.MaxPayloadSizeToTargetInBytes = 16384
+         self.cfg.SECTOR_SIZE_IN_BYTES = getint(arguments["--sectorsize"])
+         self.cfg.PAGES_PER_BLOCK = getint(arguments["--pagesperblock"])
+         self.cfg.bit64 = sahara.bit64
